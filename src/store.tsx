@@ -1,6 +1,7 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { User, Expense, Income, Budget, Goal, AppState, Currency } from './types';
 import { v4 as uuidv4 } from 'uuid';
+import { Toast, ToastType } from './components/Toast';
 
 interface AppContextProps extends AppState {
   primaryCurrency: Currency;
@@ -11,7 +12,7 @@ interface AppContextProps extends AppState {
   customRates: Record<string, number>;
   setCustomRate: (currency: string, rate: number) => void;
   convertAmount: (amount: number, fromCurrency?: string) => number;
-  
+
   login: (user: User) => void;
   logout: () => void;
   addExpense: (expense: Omit<Expense, 'id'>) => void;
@@ -24,6 +25,10 @@ interface AppContextProps extends AppState {
   addGoal: (goal: Omit<Goal, 'id'>) => void;
   updateGoal: (id: string, goal: Partial<Goal>) => void;
   deleteGoal: (id: string) => void;
+
+  toasts: Toast[];
+  addToast: (message: string, type: ToastType) => void;
+  removeToast: (id: string) => void;
 }
 
 const AppContext = createContext<AppContextProps | undefined>(undefined);
@@ -32,7 +37,7 @@ const processRecurring = <T extends { id: string, date: string, isRecurring?: bo
   let modified = false;
   const newItems = [...items];
   const now = new Date();
-  
+
   items.filter(i => i.isRecurring).forEach(rootItem => {
     const related = items.filter(i => i.id === rootItem.id || i.recurringParentId === rootItem.id);
     let latestDate = new Date(rootItem.date);
@@ -54,7 +59,7 @@ const processRecurring = <T extends { id: string, date: string, isRecurring?: bo
       newItems.push(newItem);
     }
   });
-  
+
   return { items: newItems, modified };
 };
 
@@ -63,17 +68,17 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const saved = localStorage.getItem('finsight_user');
     return saved ? JSON.parse(saved) : null;
   });
-  
+
   const [expenses, setExpenses] = useState<Expense[]>(() => {
     const saved = localStorage.getItem('finsight_expenses');
     return saved ? JSON.parse(saved) : [];
   });
-  
+
   const [incomes, setIncomes] = useState<Income[]>(() => {
     const saved = localStorage.getItem('finsight_incomes');
     return saved ? JSON.parse(saved) : [];
   });
-  
+
   const [budgets, setBudgets] = useState<Budget[]>(() => {
     const saved = localStorage.getItem('finsight_budgets');
     return saved ? JSON.parse(saved) : [];
@@ -99,14 +104,26 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const [exchangeRates, setExchangeRates] = useState<Record<string, number>>({});
 
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
+  const removeToast = useCallback((id: string) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  const addToast = useCallback((message: string, type: ToastType) => {
+    const id = uuidv4();
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => removeToast(id), 3000);
+  }, [removeToast]);
+
   useEffect(() => {
     const expRes = processRecurring(expenses);
     if (expRes.modified) setExpenses(expRes.items);
-    
+
     const incRes = processRecurring(incomes);
     if (incRes.modified) setIncomes(incRes.items);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run only on mount
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('finsight_user', JSON.stringify(user));
@@ -175,26 +192,32 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const addExpense = (expense: Omit<Expense, 'id'>) => {
     setExpenses(prev => [{ ...expense, id: uuidv4() }, ...prev]);
+    addToast('Expense added', 'success');
   };
 
   const updateExpense = (id: string, updated: Partial<Expense>) => {
     setExpenses(prev => prev.map(e => e.id === id ? { ...e, ...updated } : e));
+    addToast('Expense updated', 'success');
   };
 
   const deleteExpense = (id: string) => {
-    setExpenses(prev => prev.filter(e => e.id !== id && e.recurringParentId !== id)); // also delete children if parent deleted
+    setExpenses(prev => prev.filter(e => e.id !== id && e.recurringParentId !== id));
+    addToast('Expense deleted', 'info');
   };
 
   const addIncome = (income: Omit<Income, 'id'>) => {
     setIncomes(prev => [{ ...income, id: uuidv4() }, ...prev]);
+    addToast('Income added', 'success');
   };
 
   const updateIncome = (id: string, updated: Partial<Income>) => {
     setIncomes(prev => prev.map(i => i.id === id ? { ...i, ...updated } : i));
+    addToast('Income updated', 'success');
   };
 
   const deleteIncome = (id: string) => {
     setIncomes(prev => prev.filter(i => i.id !== id && i.recurringParentId !== id));
+    addToast('Income deleted', 'info');
   };
 
   const setBudget = (budget: Omit<Budget, 'id'>) => {
@@ -207,18 +230,22 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       }
       return [...prev, { ...budget, id: uuidv4() }];
     });
+    addToast('Budget set', 'success');
   };
 
   const addGoal = (goal: Omit<Goal, 'id'>) => {
     setGoals(prev => [{ ...goal, id: uuidv4() }, ...prev]);
+    addToast('Goal created', 'success');
   };
 
   const updateGoal = (id: string, updated: Partial<Goal>) => {
     setGoals(prev => prev.map(g => g.id === id ? { ...g, ...updated } : g));
+    addToast('Goal updated', 'success');
   };
 
   const deleteGoal = (id: string) => {
     setGoals(prev => prev.filter(g => g.id !== id));
+    addToast('Goal deleted', 'info');
   };
 
   return (
@@ -229,7 +256,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       login, logout,
       addExpense, updateExpense, deleteExpense,
       addIncome, updateIncome, deleteIncome,
-      setBudget, addGoal, updateGoal, deleteGoal
+      setBudget, addGoal, updateGoal, deleteGoal,
+      toasts, addToast, removeToast
     }}>
       {children}
     </AppContext.Provider>

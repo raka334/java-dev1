@@ -11,13 +11,13 @@ export default function Settings() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="mb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Settings</h1>
-        <p className="text-sm text-slate-500 mt-1 font-medium">Manage your multi-currency preferences and exchange rates.</p>
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]" style={{ textWrap: 'balance' }}>Settings</h1>
+        <p className="text-sm text-[var(--text-secondary)] mt-1 font-medium">Manage your multi-currency preferences and exchange rates.</p>
       </header>
 
-      <Card className="flex flex-col gap-4">
-        <h2 className="text-base font-bold text-slate-900 tracking-tight">Currency Settings</h2>
+      <Card className="flex flex-col gap-4 animate-fadeSlideUp">
+        <h2 className="text-base font-bold text-[var(--text-primary)] tracking-tight">Currency Settings</h2>
         <div className="max-w-md">
           <Select
             label="Primary Currency"
@@ -28,30 +28,31 @@ export default function Settings() {
         </div>
       </Card>
 
-      <Card className="flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <h2 className="text-base font-bold text-slate-900 tracking-tight">Exchange Rates</h2>
-          <Button 
+      <Card className="flex flex-col gap-4 animate-fadeSlideUp" style={{ animationDelay: '80ms' }}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-primary)] pb-4">
+          <h2 className="text-base font-bold text-[var(--text-primary)] tracking-tight">Exchange Rates</h2>
+          <Button
             variant={useCustomRates ? "primary" : "secondary"}
             onClick={() => setUseCustomRates(!useCustomRates)}
+            className="transition-transform duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.97]"
           >
             {useCustomRates ? 'Using Custom Rates' : 'Using Live Rates'}
           </Button>
         </div>
-        
-        <p className="text-sm font-medium text-slate-500">
-          {useCustomRates 
+
+        <p className="text-sm font-medium text-[var(--text-secondary)]">
+          {useCustomRates
             ? "Set your own custom exchange rates relative to your primary currency."
             : `Live exchange rates. Values are relative to 1 ${primaryCurrency}.`}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-2">
-          {CURRENCIES.filter(c => c !== primaryCurrency).map(currency => (
-            <div key={currency} className="flex flex-col gap-2 p-4 bg-slate-50 rounded-lg border border-slate-200 shadow-sm relative overflow-hidden">
-              <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-100 to-transparent pointer-events-none"></div>
+          {CURRENCIES.filter(c => c !== primaryCurrency).map((currency, i) => (
+            <div key={currency} className="flex flex-col gap-2 p-4 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border-primary)] relative overflow-hidden animate-fadeSlideUp" style={{ animationDelay: `${160 + i * 60}ms` }}>
+              <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[var(--bg-secondary)] to-transparent pointer-events-none"></div>
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-slate-900 text-sm">1 {primaryCurrency}</span>
-                <span className="text-slate-400 text-xs">=</span>
+                <span className="font-semibold text-[var(--text-primary)] text-sm">1 {primaryCurrency}</span>
+                <span className="text-[var(--text-tertiary)] text-xs">=</span>
               </div>
               {useCustomRates ? (
                 <Input
@@ -61,7 +62,7 @@ export default function Settings() {
                   onChange={(e) => setCustomRate(currency, parseFloat(e.target.value) || 0)}
                 />
               ) : (
-                <span className="text-lg font-bold tracking-tight text-emerald-600">
+                <span className="text-lg font-bold tracking-tight text-[var(--accent-green)] font-mono tabular-nums">
                   {exchangeRates[currency] ? exchangeRates[currency].toFixed(4) : 'Loading...'} <span className="text-sm font-semibold">{currency}</span>
                 </span>
               )}
