@@ -1,0 +1,8 @@
+{
+  "name": "FinSight - Financial AI Assistant",
+  "description": "A comprehensive financial literacy and management application. Features include expense/income tracking, budgeting, beautiful interactive dashboards, and an AI-powered financial guidance chatbot. Includes user authentication and cloud database.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
