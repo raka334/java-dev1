@@ -1,7 +1,3 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
-
 # FinSight - AI Personal Finance Dashboard
 
 FinSight is a single-page personal finance dashboard with an AI assistant. It helps users track income and expenses, plan budgets, set savings goals, and view trends. The UI is a React + Vite app, and the AI chat endpoint is served by a simple Java HTTP server that also serves the built frontend.
